@@ -83,6 +83,7 @@ const handleDragEnd = () => {
 
 const handleDragOver = (event) => {
   event.preventDefault()
+  event.dataTransfer.dropEffect = 'move'
   isDragOver.value = true
 
   const rect = event.currentTarget.getBoundingClientRect()

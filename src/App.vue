@@ -70,55 +70,44 @@ const handleTaskDrop = async (taskId, targetColumnId, targetOrder) => {
   if (!task) return
 
   const oldColumnId = task.columnId
+
+  const sourceColumnTasks = tasks.value
+    .filter(t => t.columnId === oldColumnId)
+    .sort((a, b) => a.order - b.order)
   
-  if (oldColumnId !== targetColumnId) {
-    const sameColumnTasks = tasks.value
-      .filter(t => t.columnId === targetColumnId)
-      .sort((a, b) => a.order - b.order)
-    
-    sameColumnTasks.forEach((t, index) => {
-      if (index >= targetOrder) {
-        t.order += 1
-        db.updateTask(t)
-      }
-    })
+  const targetColumnTasks = tasks.value
+    .filter(t => t.columnId === targetColumnId)
+    .sort((a, b) => a.order - b.order)
 
-    const oldColumnTasks = tasks.value
-      .filter(t => t.columnId === oldColumnId && t.id !== taskId)
-      .sort((a, b) => a.order - b.order)
-    
-    oldColumnTasks.forEach((t, index) => {
-      t.order = index
-      db.updateTask(t)
-    })
-
-    task.columnId = targetColumnId
-    task.order = targetOrder
-  } else {
-    const sameColumnTasks = tasks.value
-      .filter(t => t.columnId === targetColumnId && t.id !== taskId)
-      .sort((a, b) => a.order - b.order)
-
-    if (task.order < targetOrder) {
-      sameColumnTasks.forEach((t) => {
-        if (t.order > task.order && t.order <= targetOrder) {
-          t.order -= 1
-          db.updateTask(t)
-        }
-      })
-    } else {
-      sameColumnTasks.forEach((t) => {
-        if (t.order >= targetOrder && t.order < task.order) {
-          t.order += 1
-          db.updateTask(t)
-        }
-      })
+  const newSourceColumnTasks = sourceColumnTasks.filter(t => t.id !== taskId)
+  
+  let insertPosition = targetOrder
+  if (oldColumnId === targetColumnId) {
+    const oldIndex = sourceColumnTasks.findIndex(t => t.id === taskId)
+    if (oldIndex < targetOrder) {
+      insertPosition = targetOrder - 1
     }
-
-    task.order = targetOrder
   }
 
-  await db.updateTask(task)
+  const newTargetColumnTasks = [...targetColumnTasks.filter(t => t.id !== taskId)]
+  newTargetColumnTasks.splice(insertPosition, 0, task)
+
+  const tasksToUpdate = []
+
+  newSourceColumnTasks.forEach((t, index) => {
+    const updatedTask = { ...t, order: index }
+    tasksToUpdate.push(updatedTask)
+  })
+
+  newTargetColumnTasks.forEach((t, index) => {
+    const updatedTask = { ...t, order: index, columnId: targetColumnId }
+    tasksToUpdate.push(updatedTask)
+  })
+
+  for (const t of tasksToUpdate) {
+    await db.updateTask(t)
+  }
+
   await loadTasks()
 }
 
