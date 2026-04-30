@@ -13,9 +13,12 @@
         :key="column.id"
         :column="column"
         :tasks="getTasksByColumn(column.id)"
+        :draggedTaskId="draggedTaskId"
         @task-drop="handleTaskDrop"
         @task-click="handleTaskClick"
         @task-delete="handleTaskDelete"
+        @drag-start="handleDragStart"
+        @drag-end="handleDragEnd"
       />
     </main>
 
@@ -52,17 +55,24 @@ const tasks = ref([])
 const showAddModal = ref(false)
 const showEditModal = ref(false)
 const currentTask = ref(null)
+const draggedTaskId = ref(null)
 
 const getTasksByColumn = (columnId) => {
-  return computed(() => 
-    tasks.value
-      .filter(task => task.columnId === columnId)
-      .sort((a, b) => a.order - b.order)
-  ).value
+  return tasks.value
+    .filter(task => task.columnId === columnId)
+    .sort((a, b) => a.order - b.order)
 }
 
 const loadTasks = async () => {
   tasks.value = await db.getAllTasks()
+}
+
+const handleDragStart = (taskId) => {
+  draggedTaskId.value = taskId
+}
+
+const handleDragEnd = () => {
+  draggedTaskId.value = null
 }
 
 const handleTaskDrop = async (taskId, targetColumnId, targetOrder) => {

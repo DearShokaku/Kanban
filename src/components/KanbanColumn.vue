@@ -63,21 +63,24 @@ const props = defineProps({
   tasks: {
     type: Array,
     default: () => []
+  },
+  draggedTaskId: {
+    type: [Number, String],
+    default: null
   }
 })
 
-const emit = defineEmits(['task-drop', 'task-click', 'task-delete'])
+const emit = defineEmits(['task-drop', 'task-click', 'task-delete', 'drag-start', 'drag-end'])
 
 const isDragOver = ref(false)
-const draggedTaskId = ref(null)
 const dropIndex = ref(-1)
 
 const handleDragStart = (taskId) => {
-  draggedTaskId.value = taskId
+  emit('drag-start', taskId)
 }
 
 const handleDragEnd = () => {
-  draggedTaskId.value = null
+  emit('drag-end')
   dropIndex.value = -1
 }
 
@@ -120,11 +123,19 @@ const handleDrop = (event) => {
   event.preventDefault()
   isDragOver.value = false
   
-  if (draggedTaskId.value !== null) {
-    emit('task-drop', draggedTaskId.value, props.column.id, dropIndex.value)
+  let taskId = event.dataTransfer.getData('text/plain')
+  if (taskId && !isNaN(Number(taskId))) {
+    taskId = Number(taskId)
   }
   
-  draggedTaskId.value = null
+  if (!taskId && props.draggedTaskId !== null) {
+    taskId = props.draggedTaskId
+  }
+  
+  if (taskId !== null && taskId !== undefined && taskId !== '') {
+    emit('task-drop', taskId, props.column.id, dropIndex.value)
+  }
+  
   dropIndex.value = -1
 }
 
